@@ -22,6 +22,10 @@
 # The production job targets the caller repo's "production" environment
 # (add Required reviewers there to gate it) and only SYNCS the checkout -
 # container rollout policy is decided per host.
+#
+# Deploy jobs use per-repo concurrency groups so rapid pushes queue instead of
+# racing each other on the server; superseded pending deploys are cancelled by
+# GitHub automatically (only the newest queued run proceeds).
 
 name: Odoo Docker CI/CD (reusable)
 
@@ -85,6 +89,9 @@ jobs:
     needs: build-test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    concurrency:
+      group: staging-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - name: Connect to Tailscale
         uses: tailscale/github-action@v3
@@ -126,6 +133,9 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
+    concurrency:
+      group: production-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - name: Connect to Tailscale
         uses: tailscale/github-action@v3
